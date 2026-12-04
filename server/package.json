@@ -1,8 +1,11 @@
 {
   "name": "ptit-cine-server",
   "version": "1.0.0",
-  "description": "Backend PTIT Cinema - Nhom 5 LTW Cuoi Ky (Thanh vien 4)",
+  "description": "Backend PTIT Cinema - Nhom 5 LTW Cuoi Ky (Thanh vien 3)",
   "main": "src/server.js",
+    "engines": {
+    "node": ">=18"
+  },
   "type": "module",
   "scripts": {
     "start": "node src/server.js",

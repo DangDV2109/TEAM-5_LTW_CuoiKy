@@ -15,7 +15,16 @@ if (process.env.TRUST_PROXY === "true") {
 
 const origins = (process.env.FRONTEND_URL || "http://localhost:3000,http://localhost:5173").split(",").map((s) => s.trim());
 app.use(securityHeaders);
-app.use(cors({ origin: origins, credentials: true }));
+const isLocalhost = (o) => /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(o || "");
+app.use(cors({
+  origin: (origin, cb) => {
+    if (!origin) return cb(null, true);
+    if (origins.includes(origin)) return cb(null, true);
+    if (process.env.NODE_ENV !== "production" && isLocalhost(origin)) return cb(null, true);
+    return cb(null, false);
+  },
+  credentials: true,
+}));
 app.use(express.json({ limit: "256kb" }));
 app.use(sanitizeInput);
 app.use("/api", apiLimiter);

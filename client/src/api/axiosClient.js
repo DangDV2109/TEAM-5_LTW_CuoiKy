@@ -6,7 +6,8 @@ const axiosClient = axios.create({
 });
 
 // Chỉ cho phép dùng mockAdapter ở môi trường phát triển (DEV) khi bật tường minh VITE_USE_MOCK=true
-const useMock = Boolean(import.meta.env.DEV && import.meta.env.VITE_USE_MOCK === "true");
+const useMock = false ;
+export const isMockMode = useMock ;
 if (useMock) {
   axiosClient.defaults.adapter = mockAdapter;
 }

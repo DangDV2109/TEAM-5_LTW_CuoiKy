@@ -1169,6 +1169,14 @@ export default async function mockAdapter(config) {
     return ok(config, { id: b.id, status: "CANCELLED", refunded: wasWalletPaid, balance: newBalance });
   }
 
+  // --- Đổi thông tin suất chiếu thành showtimeId (mock: dùng slug như trước) ---
+  if (method === "post" && path === "/showtimes/resolve") {
+    const slug = ["st", body.movieId ?? body.movieTitle, body.cinemaId, body.date, body.format, body.time]
+      .join("_")
+      .replace(/[^a-zA-Z0-9]+/g, "-");
+    return ok(config, { showtimeId: slug });
+  }
+
   // --- Ghế (sinh động theo cấu hình phòng), combo ---
   if (method === "get" && (m = path.match(/^\/showtimes\/([^/]+)\/seats$/))) {
     const p = config.params || {};

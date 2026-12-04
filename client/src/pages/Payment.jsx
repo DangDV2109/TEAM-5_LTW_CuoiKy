@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import { QRCodeSVG } from "qrcode.react";
+import mbQrImage from "../assets/mbbank-qr.png";
 import axiosClient from "../api/axiosClient";
 import Countdown from "../components/Countdown";
 import { useBooking } from "../context/BookingContext";
@@ -47,20 +47,22 @@ export default function Payment() {
       .catch((err) => setError(apiError(err, "Không tạo được mã thanh toán")));
   }, []);
 
-  // 2) Cứ 3 giây hỏi BE đã thanh toán chưa (polling có cleanup)
-  useEffect(() => {
-    if (!payment) return;
-    const timer = setInterval(async () => {
-      try {
-        const { data } = await axiosClient.get(`/bookings/${booking.bookingId}`);
-        if (data.status === "PAID") {
-          clearInterval(timer);
-          navigate(`/ticket/${booking.bookingId}`);
-        }
-      } catch {}
-    }, 3000);
-    return () => clearInterval(timer);
-  }, [payment, booking.bookingId, navigate]);
+
+useEffect(() => {
+  if (!payment || !booking.bookingId) return;
+
+  const timer = setTimeout(async () => {
+    try {
+      await axiosClient.post(
+        `/payments/simulate-success/${booking.bookingId}`
+      );
+    } catch (err) {
+      setError(apiError(err, "Không thể giả lập thanh toán"));
+    }
+  }, 5000);
+
+  return () => clearTimeout(timer);
+}, [payment, booking.bookingId]);
 
   const handleApplyCoupon = async (codeOverride) => {
     const code = String(codeOverride ?? couponInput).trim().toUpperCase();
@@ -168,9 +170,20 @@ export default function Payment() {
         )}
       </div>
 
-      <div className="tv2-qr">
-        <QRCodeSVG value={String(payment.qrContent)} size={220} />
-      </div>
+     <div className="tv2-qr">
+  <img
+    src={mbQrImage}
+    alt="QR thanh toán MB Bank"
+    style={{
+      width: "220px",
+      height: "220px",
+      objectFit: "contain",
+      background: "#fff",
+      padding: "10px",
+      borderRadius: "12px"
+    }}
+  />
+</div>
 
       {payment.discountAmount > 0 && (
         <p className="tv2-muted small" style={{ margin: "0 0 4px" }}>

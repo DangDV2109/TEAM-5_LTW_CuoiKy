@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useNavigate, useLocation } from "react-router-dom";
 import { useDispatch, useSelector } from "react-redux";
-import axiosClient from "../api/axiosClient";
+import axiosClient, { isMockMode } from "../api/axiosClient";
 import { SHOWTIMES, getUserListOverrides, setUserListOverride } from "../api/mockAdapter";
 import SeatMap from "../components/SeatMap";
 import { useBooking } from "../context/BookingContext";
@@ -55,9 +55,35 @@ export default function SeatSelection() {
   // State cho hộp thoại Admin xem thông tin người dùng của ghế đã chọn / đang bị giữ
   const [inspectedSeat, setInspectedSeat] = useState(null);
 
+  // Server thật chỉ nhận _id của MongoDB (24 ký tự hex). Link cũ dạng "st-..." do chế độ mock tạo ra.
+  const isStaleId = !isMockMode && !/^[a-f\d]{24}$/i.test(showtimeId || "");
+
+  // Gặp link cũ: đổi sang ID thật qua /showtimes/resolve rồi thay URL
+  useEffect(() => {
+    if (!isStaleId) return;
+    let cancelled = false;
+    if (!info) {
+      setError("Link suất chiếu đã cũ. Vui lòng quay lại trang phim và chọn lại suất.");
+      return;
+    }
+    axiosClient
+      .post("/showtimes/resolve", { ...info, movieId: undefined })
+      .then(({ data }) => {
+        if (cancelled) return;
+        setError("");
+        navigate(`/showtimes/${data.showtimeId}/seats`, { replace: true, state: { info } });
+      })
+      .catch((err) => {
+        if (!cancelled) setError(err.response?.data?.message || err.message);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [isStaleId, showtimeId]);
+
   const loadSeats = useCallback(
     (isPolling = false) =>
-      axiosClient
+      isStaleId ? Promise.resolve() : axiosClient
         .get(`/showtimes/${showtimeId}/seats`, {
           params: info?.cinemaId
             ? { cinemaId: info.cinemaId, roomId: info.roomId, roomName }
@@ -79,9 +105,9 @@ export default function SeatSelection() {
           }
         })
         .catch((err) => {
-          if (!isPolling) setError(err.message || "Không tải được sơ đồ ghế");
+          if (!isPolling) setError(err.response?.data?.message || err.message || "Không tải được sơ đồ ghế");
         }),
-    [showtimeId, info?.cinemaId, info?.roomId, roomName, dispatch]
+    [showtimeId, isStaleId, info?.cinemaId, info?.roomId, roomName, dispatch]
   );
 
   // Khởi tạo suất chiếu trong Redux store và tải sơ đồ ghế
@@ -107,20 +133,19 @@ export default function SeatSelection() {
   useEffect(() => {
     setSecondsLeft(SEAT_SELECTION_SECONDS);
     const timer = setInterval(() => {
-      setSecondsLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          dispatch(clearSelectedSeats());
-          const moviePath = info?.movieId ? `/phim/${info.movieId}` : "/";
-          alert("Hết thời gian 5 phút chọn ghế. Các ghế đang chọn đã được bỏ chọn.");
-          navigate(moviePath, { replace: true });
-          return 0;
-        }
-        return prev - 1;
-      });
+      setSecondsLeft((prev) => Math.max(prev - 1, 0));
     }, 1000);
     return () => clearInterval(timer);
   }, [showtimeId, dispatch, navigate, info?.movieId]);
+
+  // Hết giờ: xử lý trong effect riêng, không gọi dispatch bên trong hàm cập nhật state
+  useEffect(() => {
+    if (secondsLeft !== 0) return;
+    dispatch(clearSelectedSeats());
+    const moviePath = info?.movieId ? `/phim/${info.movieId}` : "/";
+    alert("Hết thời gian 5 phút chọn ghế. Các ghế đang chọn đã được bỏ chọn.");
+    navigate(moviePath, { replace: true });
+  }, [secondsLeft]);
 
   const toggle = (seat) => {
     setError("");
