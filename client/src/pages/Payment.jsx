@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useNavigate, Link } from "react-router-dom";
-import mbQrImage from "../assets/mbbank-qr.png";
+import mbQrImage from "../assets/qr.png";
 import axiosClient from "../api/axiosClient";
 import Countdown from "../components/Countdown";
 import { useBooking } from "../context/BookingContext";
