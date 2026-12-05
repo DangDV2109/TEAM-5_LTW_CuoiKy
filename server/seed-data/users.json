@@ -1,0 +1,7 @@
+[
+  { "name": "Quản trị viên", "email": "admin@ptitcinema.vn", "password": "Admin@12345", "role": "ADMIN", "isVerified": true, "balance": 0 },
+  { "name": "Khách hàng mẫu", "email": "user@ptitcinema.vn", "password": "User@12345", "role": "USER", "isVerified": true, "balance": 500000, "phone": "0912345678" },
+  { "name": "Nguyễn Minh Anh", "email": "minhanh@example.com", "password": "User@12345", "role": "USER", "isVerified": true, "balance": 200000, "phone": "0901111222" },
+  { "name": "Trần Quốc Bảo", "email": "quocbao@example.com", "password": "User@12345", "role": "USER", "isVerified": true, "balance": 150000, "phone": "0903333444" },
+  { "name": "Lê Thu Hà", "email": "thuha@example.com", "password": "User@12345", "role": "USER", "isVerified": true, "balance": 0, "phone": "0905555666" }
+]

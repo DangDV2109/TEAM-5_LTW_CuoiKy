@@ -1,0 +1,640 @@
+[
+  {
+    "id": "hn-hadong",
+    "name": "PTIT Cinema Hà Đông",
+    "cityId": "ha-noi",
+    "city": "Hà Nội",
+    "address": "Km10 Nguyễn Trãi, P. Mộ Lao, Q. Hà Đông, Hà Nội",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hn-caugiay",
+    "name": "PTIT Cinema Cầu Giấy",
+    "cityId": "ha-noi",
+    "city": "Hà Nội",
+    "address": "122 Hoàng Quốc Việt, Q. Cầu Giấy, Hà Nội",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hn-dongda",
+    "name": "PTIT Cinema Ngọc Khánh",
+    "cityId": "ha-noi",
+    "city": "Hà Nội",
+    "address": "87 Láng Hạ, Q. Ba Đình / Đống Đa, Hà Nội",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hn-hoankiem",
+    "name": "PTIT Cinema Hoàn Kiếm",
+    "cityId": "ha-noi",
+    "city": "Hà Nội",
+    "address": "45 Hàng Bài, Q. Hoàn Kiếm, Hà Nội",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hcm-quan9",
+    "name": "PTIT Cinema Quận 9 (Thủ Đức)",
+    "cityId": "tp-hcm",
+    "city": "TP. Hồ Chí Minh",
+    "address": "97 Man Thiện, P. Hiệp Phú, TP. Thủ Đức, TP. Hồ Chí Minh",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hcm-quan1",
+    "name": "PTIT Cinema Quận 1",
+    "cityId": "tp-hcm",
+    "city": "TP. Hồ Chí Minh",
+    "address": "11 Nguyễn Đình Chiểu, Đa Kao, Quận 1, TP. Hồ Chí Minh",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hcm-tanbinh",
+    "name": "PTIT Cinema Tân Bình",
+    "cityId": "tp-hcm",
+    "city": "TP. Hồ Chí Minh",
+    "address": "240 Cộng Hòa, Phường 12, Q. Tân Bình, TP. Hồ Chí Minh",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "dn-haichau",
+    "name": "PTIT Cinema Hải Châu",
+    "cityId": "da-nang",
+    "city": "Đà Nẵng",
+    "address": "255 Lê Duẩn, Q. Hải Châu, Đà Nẵng",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "dn-sontra",
+    "name": "PTIT Cinema Sơn Trà",
+    "cityId": "da-nang",
+    "city": "Đà Nẵng",
+    "address": "910 Ngô Quyền, Q. Sơn Trà, Đà Nẵng",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "hp-ngoquyen",
+    "name": "PTIT Cinema Lê Hồng Phong",
+    "cityId": "hai-phong",
+    "city": "Hải Phòng",
+    "address": "20 Lê Hồng Phong, Q. Ngô Quyền, Hải Phòng",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  },
+  {
+    "id": "ct-ninhkieu",
+    "name": "PTIT Cinema Ninh Kiều",
+    "cityId": "can-tho",
+    "city": "Cần Thơ",
+    "address": "209 Đường 30/4, Q. Ninh Kiều, Cần Thơ",
+    "rooms": [
+      {
+        "id": "r1",
+        "name": "Phòng 01",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r2",
+        "name": "Phòng 02",
+        "format": "2D",
+        "rowCount": 8,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": true
+      },
+      {
+        "id": "r3",
+        "name": "Phòng 03",
+        "format": "3D",
+        "rowCount": 7,
+        "seatsPerRow": 10,
+        "vipRows": [
+          "D",
+          "E"
+        ],
+        "hasCoupleRow": false
+      },
+      {
+        "id": "r4",
+        "name": "Phòng 04",
+        "format": "IMAX",
+        "rowCount": 9,
+        "seatsPerRow": 12,
+        "vipRows": [
+          "E",
+          "F",
+          "G"
+        ],
+        "hasCoupleRow": true
+      }
+    ]
+  }
+]

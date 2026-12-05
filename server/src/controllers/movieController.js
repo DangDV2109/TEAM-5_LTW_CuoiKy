@@ -13,6 +13,7 @@ const ALLOWED_MOVIE_FIELDS = [
   "title", "originalTitle", "slug", "poster", "backdrop", "trailer", "description",
   "genres", "director", "cast", "duration", "releaseDate", "country", "language",
   "ageRating", "formats", "tags", "status", "cinemas", "showtimes", "rating",
+  "screenings", "cinemaScreenings",
 ];
 const URL_FIELDS = new Set(["poster", "backdrop", "trailer"]);
 
@@ -92,7 +93,9 @@ export const getMovie = asyncHandler(async (req, res) => {
 });
 
 export const createMovie = asyncHandler(async (req, res) => {
-  const movie = await Movie.create(pickMovieFields(req.body));
+  // legacyId: id số tăng dần để frontend giữ nguyên URL /phim/:id
+  const last = await Movie.findOne({ legacyId: { $exists: true } }).sort({ legacyId: -1 }).select("legacyId").lean();
+  const movie = await Movie.create({ ...pickMovieFields(req.body), legacyId: (last?.legacyId || 0) + 1 });
   ok(res, movie, {}, 201);
 });
 

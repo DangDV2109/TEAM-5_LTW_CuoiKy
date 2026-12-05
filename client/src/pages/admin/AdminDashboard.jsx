@@ -10,7 +10,7 @@ import {
   deleteMovieById,
   updateMovieById,
   subscribeMoviesChange
-} from "../../../../server/src/data/moviesData";
+} from "../../api/moviesStore";
 import {
   citiesData,
   addCinemaToCity,
@@ -387,13 +387,13 @@ export function FavoritesTab() {
     (rows || []).forEach((r) => {
       list.push({
         movieId: r.movieId,
-        title: r.title || moviesData.find((m) => String(m.id) === String(r.movieId))?.title || `Phim #${r.movieId}`,
+        title: r.title || moviesData.find((m) => String(m.dbId || m.id) === String(r.movieId))?.title || `Phim #${r.movieId}`,
         count: Number(r.count || likesMap[String(r.movieId)] || 0),
         users: r.users || [],
       });
     });
     moviesData.forEach((m) => {
-      if (!apiMap.has(String(m.id))) {
+      if (!apiMap.has(String(m.dbId || m.id))) {
         const cnt = Number(likesMap[String(m.id)] || 0);
         list.push({
           movieId: m.id,

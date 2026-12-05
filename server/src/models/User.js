@@ -31,7 +31,7 @@ const userSchema = new mongoose.Schema(
     resetCode: { type: String, select: false },
     resetCodeExpiresAt: { type: Date, select: false },
     resetCodeAttempts: { type: Number, default: 0, select: false },
-    // movieId là String để dùng được cả id số của dữ liệu phim phía client lẫn ObjectId của Mongo
+    // movieId: ObjectId (dạng chuỗi) của phim. Dữ liệu cũ lưu id số sẽ tự được đổi sang ObjectId (utils/favorites.js)
     favorites: [{ movieId: { type: String, required: true }, title: String, poster: String, addedAt: { type: Date, default: Date.now }, _id: false }],
   },
   { timestamps: true }

@@ -810,7 +810,7 @@ export const subscribeMoviesChange = (fn) => {
   return () => listeners.delete(fn);
 };
 
-const notifyMoviesChanged = (payload = null) => {
+export const notifyMoviesChanged = (payload = null) => {
   listeners.forEach((fn) => fn(payload));
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent('ptit-movies-updated', { detail: payload }));

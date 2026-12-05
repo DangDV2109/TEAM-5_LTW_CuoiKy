@@ -1,0 +1,17 @@
+[
+  { "movieLegacyId": 1, "userEmail": "minhanh@example.com", "rating": 9, "comment": "Nolan quá đỉnh, 3 tiếng mà không thấy dài. Âm thanh IMAX rất đã." },
+  { "movieLegacyId": 1, "userEmail": "quocbao@example.com", "rating": 8, "comment": "Diễn xuất của Cillian Murphy xuất sắc, nhưng nửa đầu hơi nhiều thoại." },
+  { "movieLegacyId": 1, "userEmail": "thuha@example.com", "rating": 10, "comment": "Phim hay nhất năm với mình." },
+  { "movieLegacyId": 2, "userEmail": "minhanh@example.com", "rating": 9, "comment": "Hình ảnh hoành tráng, cảnh sa mạc đẹp nghẹt thở." },
+  { "movieLegacyId": 2, "userEmail": "quocbao@example.com", "rating": 9, "comment": "Phần hai hay hơn hẳn phần một, đáng xem rạp IMAX." },
+  { "movieLegacyId": 3, "userEmail": "thuha@example.com", "rating": 9, "comment": "Xem xong thấy hiểu cảm xúc của mình hơn, rất đáng yêu." },
+  { "movieLegacyId": 3, "userEmail": "user@ptitcinema.vn", "rating": 8, "comment": "Cả nhà đi xem đều thích, trẻ con cười suốt buổi." },
+  { "movieLegacyId": 4, "userEmail": "quocbao@example.com", "rating": 8, "comment": "Hài, nhiều cameo, fan Marvel nên xem." },
+  { "movieLegacyId": 4, "userEmail": "minhanh@example.com", "rating": 7, "comment": "Giải trí tốt nhưng cốt truyện khá đơn giản." },
+  { "movieLegacyId": 5, "userEmail": "thuha@example.com", "rating": 8, "comment": "Minion vẫn dễ thương như mọi khi." },
+  { "movieLegacyId": 6, "userEmail": "quocbao@example.com", "rating": 8, "comment": "Đánh nhau mãn nhãn, không cần suy nghĩ nhiều." },
+  { "movieLegacyId": 7, "userEmail": "user@ptitcinema.vn", "rating": 8, "comment": "Po vẫn hài hước, phản diện mới khá thú vị." },
+  { "movieLegacyId": 8, "userEmail": "minhanh@example.com", "rating": 7, "comment": "CGI khỉ rất thật, nội dung ổn." },
+  { "movieLegacyId": 9, "userEmail": "quocbao@example.com", "rating": 8, "comment": "Căng thẳng và rùng rợn đúng chất Alien." },
+  { "movieLegacyId": 10, "userEmail": "thuha@example.com", "rating": 8, "comment": "Cảnh rượt đuổi trên sa mạc cực kỳ ấn tượng." }
+]

@@ -7,6 +7,7 @@ import Ticket from "./models/Ticket.js";
 import Review from "./models/Review.js";
 import { expireStaleOrders } from "./utils/fulfill.js";
 import { sweepExpiredAndDeletedReviews } from "./controllers/reviewController.js";
+import { migrateLegacyFavorites } from "./utils/favorites.js";
 import { isPayOSConfigured } from "./utils/payment.js";
 import { isEmailConfigured } from "./utils/email.js";
 
@@ -32,6 +33,9 @@ async function main() {
 
   await Promise.all([SeatLock.init(), Order.init(), Ticket.init(), Review.init()]);
   await sweepExpiredAndDeletedReviews().catch((e) => console.error("[review-sweeper]", e.message));
+  await migrateLegacyFavorites()
+    .then((n) => n && console.log(`♻️  Đã đổi yêu thích của ${n} tài khoản sang ObjectId`))
+    .catch((e) => console.error("[favorites-migrate]", e.message));
 
   setInterval(() => {
     expireStaleOrders().catch((e) => console.error("[sweeper]", e.message));

@@ -7,7 +7,7 @@ import User from "../models/User.js";
 import Transaction from "../models/Transaction.js";
 import { HOLD_MINUTES, PAYMENT_WINDOW_MINUTES } from "../config/cinemas.js";
 import { ApiError, asyncHandler, generateOrderCode, ok, showtimeStart } from "../utils/helpers.js";
-import { buildSeatMap, cinemaName, findShowtime } from "../utils/seats.js";
+import { buildSeatMap, findShowtime, showtimeCinemaName } from "../utils/seats.js";
 import {
   buildVietQR,
   cancelPayOSLink,
@@ -94,7 +94,7 @@ export const holdSeats = asyncHandler(async (req, res) => {
       movieTitle: movie.title,
       poster: movie.poster,
       cinemaId: showtime.cinemaId,
-      cinemaName: cinemaName(showtime.cinemaId),
+      cinemaName: await showtimeCinemaName(showtime),
       room: showtime.room,
       date: showtime.date,
       time: showtime.time,

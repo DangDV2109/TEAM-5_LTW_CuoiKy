@@ -62,6 +62,7 @@ function normalizeMovie(m) {
   const statusRaw = String(m.status ?? "").toLowerCase();
   const isComing = ["coming", "coming-soon", "comingsoon", "upcoming", "sap-chieu"].includes(statusRaw) || tags.includes("coming");
   return {
+    legacyId: Number(m.id) || undefined,
     title: m.title ?? m.name,
     originalTitle: m.originalTitle,
     poster: m.poster ?? m.image ?? m.posterUrl,
@@ -80,6 +81,7 @@ function normalizeMovie(m) {
     tags,
     status: isComing ? "coming" : "now",
     cinemas: toArr(m.cinemas ?? m.cinema),
+    screenings: toArr(m.screenings),
     rating: Number(m.rating) > 0 ? Math.min(Number(m.rating), 10) : 0,
   };
 }

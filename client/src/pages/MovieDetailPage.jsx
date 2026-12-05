@@ -2,11 +2,8 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import './MovieDetailPage.css';
 import { citiesData, subscribeCinemasChange } from '../../../server/src/data/cinemasData';
-import {
-  updateMovieById,
-  publishRatingToCommunity,
-  loadAndPruneCommunityPosts
-} from '../../../server/src/data/moviesData';
+import { updateMovieById, loadMoviesFromApi } from '../api/moviesStore';
+import { createReview } from '../api/reviewsApi';
 import { useAuth } from '../context/AuthContext';
 import axiosClient from '../api/axiosClient';
 import SearchableSelect from '../components/ScheduleSlide/SearchableSelect';
@@ -98,27 +95,35 @@ const MovieDetailPage = ({
   useEffect(() => {
     if (!user || !movie?.id) { setIsFavorite(false); return; }
     axiosClient.get('/users/me/favorites')
-      .then((r) => setIsFavorite((r.data || []).some((f) => String(f.movieId) === String(movie.id))))
+      .then((r) => setIsFavorite((r.data || []).some((f) => String(f.movieId) === String(movie.dbId || movie.id))))
       .catch(() => {});
-  }, [user, movie?.id]);
+  }, [user, movie?.id, movie?.dbId]);
 
   const toggleFavorite = async () => {
     if (!user) { navigate('/login', { state: { from: window.location.pathname, info: 'Hãy đăng nhập để lưu phim yêu thích' } }); return; }
     setIsFavorite((prev) => !prev);
     try {
-      await axiosClient.post(`/users/me/favorites/${movie.id}`, { title: movie.title, poster: movie.poster });
+      await axiosClient.post(`/users/me/favorites/${movie.dbId || movie.id}`);
     } catch {
       setIsFavorite((prev) => !prev);
     }
   };
 
-  const [userRating, setUserRating] = useState(() => {
-    if (!movie?.id) return null;
-    const existing = loadAndPruneCommunityPosts().find(
-      (p) => p.movieId === Number(movie.id) && p.isOwn
-    );
-    return existing ? existing.rating : null;
-  });
+  const [userRating, setUserRating] = useState(null);
+  // Điểm mình đã chấm cho phim này (lấy từ backend khi đã đăng nhập)
+  useEffect(() => {
+    setUserRating(null);
+    if (!user || !movie?.dbId) return undefined;
+    let cancelled = false;
+    axiosClient
+      .get('/users/me/reviews')
+      .then(({ data }) => {
+        const mine = (Array.isArray(data) ? data : []).find((r) => String(r.movieId) === String(movie.dbId));
+        if (!cancelled && mine) setUserRating(mine.rating);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [user, movie?.dbId]);
   const [pendingRatingScore, setPendingRatingScore] = useState(9);
   const [ratingComment, setRatingComment] = useState('');
   const [ratingSuccessMsg, setRatingSuccessMsg] = useState('');
@@ -180,10 +185,6 @@ const MovieDetailPage = ({
       setSelectedTime(initialSelection.time);
     }
     if (movie?.id) {
-      const existing = loadAndPruneCommunityPosts().find(
-        (p) => p.movieId === Number(movie.id) && p.isOwn
-      );
-      setUserRating(existing ? existing.rating : null);
       setEditForm(initEditForm(movie));
       if (autoEdit && isAdmin) setIsEditing(true);
     }
@@ -303,21 +304,29 @@ const MovieDetailPage = ({
   }, [movie?.trailerUrl]);
 
   // Xử lý gửi đánh giá phim -> cập nhật sang trang Cộng đồng
-  const handleSubmitRating = (scoreToSubmit) => {
+  const handleSubmitRating = async (scoreToSubmit) => {
     const finalScore = Number(scoreToSubmit || pendingRatingScore || 9);
-    setUserRating(finalScore);
-    publishRatingToCommunity({
-      movieId: movie.id,
-      rating: finalScore,
-      content: ratingComment,
-      authorName: user?.name || 'Thành viên PTIT Cine'
-    });
-    setRatingComment('');
-    setRatingSuccessMsg(`✅ Đã đăng đánh giá ${finalScore}/10★ lên Cộng Đồng Điện Ảnh!`);
-    setTimeout(() => {
-      setRatingSuccessMsg('');
-      setIsRatingOpen(false);
-    }, 1800);
+    if (!user) {
+      setRatingSuccessMsg('⚠️ Bạn cần đăng nhập để đánh giá phim.');
+      return;
+    }
+    if (!movie.dbId) {
+      setRatingSuccessMsg('⚠️ Phim chưa đồng bộ với máy chủ nên chưa thể đánh giá.');
+      return;
+    }
+    try {
+      await createReview(movie.dbId, { rating: finalScore, comment: ratingComment });
+      setUserRating(finalScore);
+      setRatingComment('');
+      setRatingSuccessMsg(`✅ Đã đăng đánh giá ${finalScore}/10★ lên Cộng Đồng Điện Ảnh!`);
+      loadMoviesFromApi(); // điểm trung bình của phim đã thay đổi
+      setTimeout(() => {
+        setRatingSuccessMsg('');
+        setIsRatingOpen(false);
+      }, 1800);
+    } catch (err) {
+      setRatingSuccessMsg(`❌ ${err.response?.data?.message || 'Không thể gửi đánh giá, vui lòng thử lại.'}`);
+    }
   };
 
   // ===================== XỬ LÝ CHỈNH SỬA PHIM (ADMIN) =====================
@@ -502,19 +511,31 @@ const MovieDetailPage = ({
   };
 
   // Bấm "Tiếp tục chọn ghế": sang trang chọn ghế
-  const handleContinueToSeats = () => {
-    if (!bookingNotice) return;
-    const showtimeId = [
-      'st',
-      movie.id,
-      bookingNotice.cinemaId,
-      bookingNotice.date,
-      bookingNotice.format,
-      bookingNotice.time
-    ]
-      .join('_')
-      .replace(/[^a-zA-Z0-9]+/g, '-');
-    navigate(`/showtimes/${showtimeId}/seats`, { state: { info: bookingNotice } });
+  const [resolvingShowtime, setResolvingShowtime] = useState(false);
+  const [resolveError, setResolveError] = useState('');
+
+  const handleContinueToSeats = async () => {
+    if (!bookingNotice || resolvingShowtime) return;
+    setResolvingShowtime(true);
+    setResolveError('');
+    try {
+      // Nhờ backend đổi thông tin suất chiếu thành ObjectId thật trong MongoDB
+      const { data } = await axiosClient.post('/showtimes/resolve', {
+        movieId: movie.dbId,
+        movieTitle: bookingNotice.movieTitle,
+        cinemaId: bookingNotice.cinemaId,
+        date: bookingNotice.date,
+        time: bookingNotice.time,
+        format: bookingNotice.format,
+        roomId: bookingNotice.roomId,
+        roomName: bookingNotice.roomName
+      });
+      navigate(`/showtimes/${data.showtimeId}/seats`, { state: { info: bookingNotice } });
+    } catch (err) {
+      setResolveError(err.response?.data?.message || err.message || 'Không thể mở suất chiếu này');
+    } finally {
+      setResolvingShowtime(false);
+    }
   };
 
   if (!movie) return null;
@@ -1157,9 +1178,13 @@ const MovieDetailPage = ({
                   type="button"
                   className="confirm-seat-btn"
                   onClick={handleContinueToSeats}
+                  disabled={resolvingShowtime}
                 >
-                  Tiếp tục chọn ghế →
+                  {resolvingShowtime ? 'Đang mở suất chiếu...' : 'Tiếp tục chọn ghế →'}
                 </button>
+                {resolveError && (
+                  <p style={{ color: '#ef4444', marginTop: 8 }}>{resolveError}</p>
+                )}
               </div>
             </div>
           )}

@@ -35,7 +35,12 @@ movieRouter.get("/:id/reviews", id, reviews.listReviews);
 movieRouter.post("/:id/reviews", id, protect, reviews.createReview);
 
 export const reviewRouter = Router();
+reviewRouter.get("/", optionalAuth, reviews.listAllReviews);
 reviewRouter.post("/:id/like", id, protect, reviews.toggleLike);
+reviewRouter.post("/:id/react", id, protect, reviews.reactReview);
+reviewRouter.post("/:id/replies", id, protect, reviews.addReply);
+reviewRouter.post("/:id/replies/:replyId/react", id, validateObjectId("replyId"), protect, reviews.reactReply);
+reviewRouter.delete("/:id/replies/:replyId", id, validateObjectId("replyId"), protect, reviews.deleteReply);
 reviewRouter.delete("/:id", id, protect, reviews.deleteReview);
 
 export const comboRouter = Router();
@@ -45,6 +50,7 @@ comboRouter.put("/:id", id, admin, combos.updateCombo);
 comboRouter.delete("/:id", id, admin, combos.deleteCombo);
 
 export const showtimeRouter = Router();
+showtimeRouter.post("/resolve", showtimes.resolveShowtime);
 showtimeRouter.get("/:id/seats", id, showtimes.getSeats);
 
 export const bookingRouter = Router();

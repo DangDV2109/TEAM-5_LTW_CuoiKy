@@ -1,13 +1,8 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import './CommunityPage.css';
-import {
-  moviesData,
-  subscribeMoviesChange,
-  loadAndPruneCommunityPosts,
-  saveVisibleCommunityPosts,
-  softDeleteCommunityPost,
-  softDeleteCommunityReply
-} from '../../../server/src/data/moviesData';
+import { moviesData, subscribeMoviesChange } from '../../../server/src/data/moviesData';
+import { loadMoviesFromApi } from '../api/moviesStore';
+import * as reviewsApi from '../api/reviewsApi';
 import { hasScheduleTag } from '../../../server/src/data/movieSelectors';
 import { useAuth } from '../context/AuthContext';
 import Footer from '../components/Footer/Footer';
@@ -36,7 +31,8 @@ const CommunityPage = ({
   onOpenMovieDetail = () => {}
 }) => {
   const { user } = useAuth();
-  const [posts, setPosts] = useState(() => loadAndPruneCommunityPosts());
+  const [posts, setPosts] = useState([]);
+  const [actionMsg, setActionMsg] = useState('');
   const [moviesVersion, setMoviesVersion] = useState(0);
 
   useEffect(() => {
@@ -50,7 +46,6 @@ const CommunityPage = ({
   }, [moviesVersion]);
 
   // State cho form đăng bài đánh giá mới
-  const [authorName, setAuthorName] = useState(() => user?.name || '');
   const [selectedMovieId, setSelectedMovieId] = useState(scheduledMovies[0]?.id || moviesData[0]?.id || 1);
   const [starRating, setStarRating] = useState(9);
   const [hoverStar, setHoverStar] = useState(0);
@@ -60,7 +55,6 @@ const CommunityPage = ({
 
   // State cho bình luận phản hồi (reply) theo từng bài viết
   const [openReplyPostId, setOpenReplyPostId] = useState(null);
-  const [replyAuthor, setReplyAuthor] = useState(() => user?.name || '');
   const [replyContent, setReplyContent] = useState('');
 
   const isAdmin = user?.role?.toLowerCase() === 'admin';
@@ -69,140 +63,74 @@ const CommunityPage = ({
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
 
-  // Đồng bộ khi có đánh giá mới từ Trang Chi Tiết Phim
-  useEffect(() => {
-    const syncPosts = () => {
-      setPosts(loadAndPruneCommunityPosts());
-    };
-    window.addEventListener('ptit-community-updated', syncPosts);
-    window.addEventListener('storage', syncPosts);
-    return () => {
-      window.removeEventListener('ptit-community-updated', syncPosts);
-      window.removeEventListener('storage', syncPosts);
-    };
-  }, []);
+  // Tải đánh giá từ backend (tải lại khi đăng nhập / đăng xuất để cập nhật "Bạn" và trạng thái like)
+  const loadPosts = async () => {
+    try {
+      setPosts(await reviewsApi.fetchReviews());
+    } catch (err) {
+      setActionMsg(err.response?.data?.message || 'Không tải được đánh giá từ máy chủ.');
+    }
+  };
 
-  // Kiểm tra định kỳ và đồng bộ lưu trữ:
-  // Bình luận bị xóa hoặc quá hạn 7 ngày vẫn được giữ ở backend/storage và tự động xóa sạch dữ liệu sau 7 ngày tiếp theo
   useEffect(() => {
-    saveVisibleCommunityPosts(posts);
-  }, [posts]);
+    loadPosts();
+    window.addEventListener('ptit-community-updated', loadPosts);
+    return () => window.removeEventListener('ptit-community-updated', loadPosts);
+  }, [user?.id, user?._id, user?.email]);
+
+  // Thay một bài viết trong danh sách bằng bản mới nhất server trả về
+  const applyPost = (post) => setPosts((prev) => prev.map((p) => (p.id === post.id ? post : p)));
+
+  // Chạy một thao tác gọi API, báo lỗi (ví dụ chưa đăng nhập) thay vì để trang im lặng
+  const run = async (fn) => {
+    if (!user) {
+      setActionMsg('Bạn cần đăng nhập để thực hiện thao tác này.');
+      return;
+    }
+    setActionMsg('');
+    try {
+      await fn();
+    } catch (err) {
+      setActionMsg(err.response?.data?.message || err.message || 'Có lỗi xảy ra, vui lòng thử lại.');
+    }
+  };
 
   // Tìm thông tin phim từ movieId
   const getMovieById = (id) => {
     return scheduledMovies.find((m) => m.id === Number(id)) || moviesData.find((m) => m.id === Number(id)) || moviesData[0];
   };
 
-  // Xử lý đăng đánh giá & bình luận mới
+  // Đăng đánh giá (mỗi người chỉ có 1 đánh giá cho mỗi phim: đăng lại sẽ thay thế đánh giá cũ)
   const handleCreatePost = (e) => {
     e.preventDefault();
     if (!starRating || starRating < 1 || starRating > 10) return;
-
-    const colors = ['#ED1C24', '#2563eb', '#16a34a', '#d97706', '#9333ea', '#0891b2'];
-    const randomColor = colors[Math.floor(Math.random() * colors.length)];
-
-    const newPost = {
-      id: `post-${Date.now()}`,
-      author: authorName.trim() || user?.name || 'Thành viên PTIT Cine',
-      avatarColor: randomColor,
-      movieId: Number(selectedMovieId),
-      rating: starRating,
-      content: commentText.trim(),
-      createdAt: Date.now(),
-      likes: 0,
-      dislikes: 0,
-      userReaction: null,
-      isOwn: true,
-      replies: []
-    };
-
-    setPosts((prev) => [newPost, ...prev]);
-    setCommentText('');
+    const movie = moviesData.find((m) => Number(m.id) === Number(selectedMovieId));
+    if (!movie?.dbId) {
+      setActionMsg('Phim này chưa đồng bộ với máy chủ nên chưa thể đánh giá.');
+      return;
+    }
+    run(async () => {
+      await reviewsApi.createReview(movie.dbId, { rating: starRating, comment: commentText.trim() });
+      setCommentText('');
+      await loadPosts();
+      loadMoviesFromApi(); // điểm trung bình của phim thay đổi
+    });
   };
 
-  // Xử lý nút Like / Dislike cho bài viết chính
-  const handlePostReaction = (postId, type) => {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
+  const handlePostReaction = (postId, type) =>
+    run(async () => applyPost(await reviewsApi.reactReview(postId, type)));
 
-        let { likes, dislikes, userReaction } = post;
+  const handleReplyReaction = (postId, replyId, type) =>
+    run(async () => applyPost(await reviewsApi.reactReply(postId, replyId, type)));
 
-        if (userReaction === type) {
-          if (type === 'like') likes = Math.max(0, likes - 1);
-          if (type === 'dislike') dislikes = Math.max(0, dislikes - 1);
-          userReaction = null;
-        } else {
-          if (userReaction === 'like') likes = Math.max(0, likes - 1);
-          if (userReaction === 'dislike') dislikes = Math.max(0, dislikes - 1);
-
-          if (type === 'like') likes += 1;
-          if (type === 'dislike') dislikes += 1;
-          userReaction = type;
-        }
-
-        return { ...post, likes, dislikes, userReaction };
-      })
-    );
-  };
-
-  // Xử lý nút Like cho phản hồi (reply)
-  const handleReplyReaction = (postId, replyId, type) => {
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        const updatedReplies = (post.replies || []).map((rep) => {
-          if (rep.id !== replyId) return rep;
-          let { likes, dislikes, userReaction } = rep;
-
-          if (userReaction === type) {
-            if (type === 'like') likes = Math.max(0, likes - 1);
-            if (type === 'dislike') dislikes = Math.max(0, dislikes - 1);
-            userReaction = null;
-          } else {
-            if (userReaction === 'like') likes = Math.max(0, likes - 1);
-            if (userReaction === 'dislike') dislikes = Math.max(0, dislikes - 1);
-            if (type === 'like') likes += 1;
-            if (type === 'dislike') dislikes += 1;
-            userReaction = type;
-          }
-          return { ...rep, likes, dislikes, userReaction };
-        });
-
-        return { ...post, replies: updatedReplies };
-      })
-    );
-  };
-
-  // Gửi phản hồi (comment con) vào bài viết
   const handleAddReply = (e, postId) => {
     e.preventDefault();
     if (!replyContent.trim()) return;
-
-    const newReply = {
-      id: `rep-${Date.now()}`,
-      author: replyAuthor.trim() || authorName.trim() || user?.name || 'Khán giả PTIT',
-      avatarColor: '#3b82f6',
-      content: replyContent.trim(),
-      createdAt: Date.now(),
-      likes: 0,
-      dislikes: 0,
-      userReaction: null,
-      isOwn: true
-    };
-
-    setPosts((prev) =>
-      prev.map((post) => {
-        if (post.id !== postId) return post;
-        return {
-          ...post,
-          replies: [...(post.replies || []), newReply]
-        };
-      })
-    );
-
-    setReplyContent('');
-    setOpenReplyPostId(null);
+    run(async () => {
+      applyPost(await reviewsApi.addReply(postId, replyContent.trim()));
+      setReplyContent('');
+      setOpenReplyPostId(null);
+    });
   };
 
   // Kiểm tra quyền xóa bình luận: chỉ Admin hoặc chính chủ mới được xóa
@@ -212,21 +140,23 @@ const CommunityPage = ({
     return Boolean(item.isOwn);
   };
 
-  // Xóa bài viết (ẩn trên UI ngay, giữ lại trong backend và tự động xóa vĩnh viễn sau 7 ngày tiếp)
+  // Xóa đánh giá (xóa mềm ở backend, tự dọn sạch sau 7 ngày)
   const handleDeletePost = (postId) => {
     const target = posts.find((p) => p.id === postId);
     if (!canDeleteItem(target)) return;
-    const nextVisible = softDeleteCommunityPost(postId);
-    setPosts(nextVisible);
+    run(async () => {
+      await reviewsApi.deleteReview(postId);
+      setPosts((prev) => prev.filter((p) => p.id !== postId));
+      loadMoviesFromApi();
+    });
   };
 
-  // Xóa phản hồi con (ẩn trên UI ngay, giữ lại trong backend và tự động xóa vĩnh viễn sau 7 ngày tiếp)
+  // Xóa phản hồi con
   const handleDeleteReply = (postId, replyId) => {
     const parent = posts.find((p) => p.id === postId);
     const targetReply = parent?.replies?.find((r) => r.id === replyId);
     if (!canDeleteItem(targetReply)) return;
-    const nextVisible = softDeleteCommunityReply(postId, replyId);
-    setPosts(nextVisible);
+    run(async () => applyPost(await reviewsApi.deleteReply(postId, replyId)));
   };
 
   // Danh sách bài viết sau khi lọc và sắp xếp (chỉ hiển thị bình luận chưa hết hạn 7 ngày và của phim còn tag #schedule)
@@ -290,6 +220,9 @@ const CommunityPage = ({
         {/* ==================== CỘT TRÁI: ĐĂNG ĐÁNH GIÁ & LUỒNG BÌNH LUẬN ==================== */}
         <div className="comm-feed-column">
           {/* KHUNG VIẾT ĐÁNH GIÁ & CHẤM SAO PHIM */}
+          {actionMsg && (
+            <p role="alert" style={{ color: '#ef4444', margin: '0 0 12px' }}>{actionMsg}</p>
+          )}
           <form className="comm-compose-card" onSubmit={handleCreatePost}>
             <div className="compose-card-header">
               <h3>✍️ Viết đánh giá &amp; Bình luận phim</h3>
@@ -302,9 +235,9 @@ const CommunityPage = ({
                   id="comm-author-input"
                   type="text"
                   className="compose-input"
-                  placeholder="Nhập tên của bạn (tùy chọn)..."
-                  value={authorName}
-                  onChange={(e) => setAuthorName(e.target.value)}
+                  placeholder="Đăng nhập để đánh giá"
+                  value={user?.name || ''}
+                  readOnly
                 />
               </div>
 
@@ -501,9 +434,9 @@ const CommunityPage = ({
                           <input
                             type="text"
                             className="reply-author-input"
-                            placeholder="Tên của bạn..."
-                            value={replyAuthor}
-                            onChange={(e) => setReplyAuthor(e.target.value)}
+                            placeholder="Đăng nhập để phản hồi"
+                            value={user?.name || ''}
+                            readOnly
                           />
                           <input
                             type="text"

@@ -91,6 +91,140 @@ export async function recalcMovieRating(movieId) {
   return { rating, ratingCount };
 }
 
+const AVATAR_COLORS = ["#ED1C24", "#2563eb", "#16a34a", "#d97706", "#9333ea", "#0891b2"];
+const colorFor = (name = "") => {
+  let h = 0;
+  for (const ch of String(name)) h = (h * 31 + ch.codePointAt(0)) >>> 0;
+  return AVATAR_COLORS[h % AVATAR_COLORS.length];
+};
+
+const sameId = (a, b) => a != null && b != null && String(a) === String(b);
+
+function reactionOf(doc, uid) {
+  if (!uid) return null;
+  if ((doc.likedBy || []).some((x) => sameId(x, uid))) return "like";
+  if ((doc.dislikedBy || []).some((x) => sameId(x, uid))) return "dislike";
+  return null;
+}
+
+/** Chuyển một đánh giá (đã populate movie) thành "bài viết" đúng dạng mà trang Cộng đồng dùng. */
+export function serializeReview(r, uid) {
+  const populated = r.movie && r.movie.title !== undefined;
+  const movieDbId = String(populated ? r.movie._id : r.movie);
+  return {
+    id: String(r._id),
+    movieId: populated && r.movie.legacyId != null ? r.movie.legacyId : movieDbId,
+    movieDbId,
+    author: r.userName || "Thành viên PTIT Cine",
+    avatarColor: colorFor(r.userName),
+    rating: r.rating,
+    content: r.comment || "",
+    createdAt: new Date(r.createdAt).getTime(),
+    likes: r.likes || 0,
+    dislikes: r.dislikes || 0,
+    userReaction: reactionOf(r, uid),
+    isOwn: sameId(r.user, uid),
+    replies: (r.replies || [])
+      .filter((x) => !x.deletedAt)
+      .map((x) => ({
+        id: String(x._id),
+        author: x.userName || "Khán giả PTIT",
+        avatarColor: colorFor(x.userName),
+        content: x.content,
+        createdAt: new Date(x.createdAt).getTime(),
+        likes: x.likes || 0,
+        dislikes: x.dislikes || 0,
+        userReaction: reactionOf(x, uid),
+        isOwn: sameId(x.user, uid),
+      })),
+  };
+}
+
+// Bật / tắt / đổi like - dislike cho một đối tượng có likedBy, dislikedBy (đánh giá hoặc phản hồi)
+function applyReaction(doc, uid, type) {
+  const liked = doc.likedBy.some((x) => sameId(x, uid));
+  const disliked = doc.dislikedBy.some((x) => sameId(x, uid));
+  doc.likedBy = doc.likedBy.filter((x) => !sameId(x, uid));
+  doc.dislikedBy = doc.dislikedBy.filter((x) => !sameId(x, uid));
+  if (type === "like" && !liked) doc.likedBy.push(uid);
+  if (type === "dislike" && !disliked) doc.dislikedBy.push(uid);
+  doc.likes = doc.likedBy.length;
+  doc.dislikes = doc.dislikedBy.length;
+}
+
+const loadPost = async (id, uid) => {
+  const r = await Review.findById(id).populate("movie", "title legacyId").lean();
+  return serializeReview(r, uid);
+};
+
+const findActiveReview = async (id) => {
+  const review = await Review.findOne(getActiveReviewFilter({ _id: id }));
+  if (!review) throw new ApiError(404, "Không tìm thấy đánh giá");
+  return review;
+};
+
+// GET /api/reviews?movie=<id>&limit=100 : tất cả đánh giá còn hiển thị (dùng cho trang Cộng đồng)
+export const listAllReviews = asyncHandler(async (req, res) => {
+  await sweepExpiredAndDeletedReviews();
+  const extra = {};
+  if (req.query.movie) {
+    if (!mongoose.isValidObjectId(req.query.movie)) throw new ApiError(400, "movie không hợp lệ");
+    extra.movie = req.query.movie;
+  }
+  const limit = Math.min(Math.max(parseInt(req.query.limit) || 100, 1), 200);
+  const data = await Review.find(getActiveReviewFilter(extra))
+    .sort({ createdAt: -1 })
+    .limit(limit)
+    .populate("movie", "title legacyId")
+    .lean();
+  ok(res, data.map((r) => serializeReview(r, req.user?._id)));
+});
+
+// POST /api/reviews/:id/react  { type: "like" | "dislike" }
+export const reactReview = asyncHandler(async (req, res) => {
+  const type = req.body?.type;
+  if (!["like", "dislike"].includes(type)) throw new ApiError(400, "type chỉ nhận like hoặc dislike");
+  const review = await findActiveReview(req.params.id);
+  applyReaction(review, req.user._id, type);
+  await review.save();
+  ok(res, await loadPost(review._id, req.user._id));
+});
+
+// POST /api/reviews/:id/replies  { content }
+export const addReply = asyncHandler(async (req, res) => {
+  const content = typeof req.body?.content === "string" ? req.body.content.trim().slice(0, 500) : "";
+  if (!content) throw new ApiError(400, "Vui lòng nhập nội dung phản hồi");
+  const review = await findActiveReview(req.params.id);
+  if (review.replies.filter((x) => !x.deletedAt).length >= 200) throw new ApiError(400, "Đánh giá này đã đạt số phản hồi tối đa");
+  review.replies.push({ user: req.user._id, userName: req.user.name, content });
+  await review.save();
+  ok(res, await loadPost(review._id, req.user._id), {}, 201);
+});
+
+// POST /api/reviews/:id/replies/:replyId/react  { type }
+export const reactReply = asyncHandler(async (req, res) => {
+  const type = req.body?.type;
+  if (!["like", "dislike"].includes(type)) throw new ApiError(400, "type chỉ nhận like hoặc dislike");
+  const review = await findActiveReview(req.params.id);
+  const reply = review.replies.id(req.params.replyId);
+  if (!reply || reply.deletedAt) throw new ApiError(404, "Không tìm thấy phản hồi");
+  applyReaction(reply, req.user._id, type);
+  await review.save();
+  ok(res, await loadPost(review._id, req.user._id));
+});
+
+// DELETE /api/reviews/:id/replies/:replyId (xoá mềm; chỉ chủ phản hồi hoặc ADMIN)
+export const deleteReply = asyncHandler(async (req, res) => {
+  const review = await findActiveReview(req.params.id);
+  const reply = review.replies.id(req.params.replyId);
+  if (!reply || reply.deletedAt) throw new ApiError(404, "Không tìm thấy phản hồi");
+  if (!sameId(reply.user, req.user._id) && req.user.role !== "ADMIN")
+    throw new ApiError(403, "Bạn không có quyền xoá phản hồi này");
+  reply.deletedAt = new Date();
+  await review.save();
+  ok(res, await loadPost(review._id, req.user._id));
+});
+
 export const listReviews = asyncHandler(async (req, res) => {
   await sweepExpiredAndDeletedReviews();
   if (!(await Movie.exists({ _id: req.params.id })))

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Routes, Route, Navigate, useSearchParams, useNavigate, useLocation, useParams } from 'react-router-dom';
 import Header from './components/Header/Header';
 import BodySlider from './components/BodySlider/BodySlider';
@@ -35,6 +35,8 @@ import AdminDashboard, {
   SupportTab,
 } from './pages/admin/AdminDashboard';
 import { moviesData } from '../../server/src/data/moviesData';
+import { loadMoviesFromApi } from './api/moviesStore';
+import { useAuth } from './context/AuthContext';
 import './App.css';
 
 // URL riêng cho từng Slide từ Slide 1 (index 0) đến Slide 7 (index 6)
@@ -354,7 +356,7 @@ const MainSite = () => {
   );
 };
 
-const App = () => (
+const AppRoutes = () => (
   <Routes>
     {/* Các URL riêng cho 7 Slide trên trang chủ */}
     <Route path="/" element={<MainSite />} />
@@ -412,5 +414,18 @@ const App = () => (
     <Route path="*" element={<NotFoundPage />} />
   </Routes>
 );
+
+// Tải lại danh sách phim khi vai trò đăng nhập đổi (ADMIN mới thấy cả phim chưa gắn tag schedule)
+const App = () => {
+  const { user } = useAuth();
+  const prevRole = useRef(user?.role);
+  useEffect(() => {
+    if (prevRole.current !== user?.role) {
+      prevRole.current = user?.role;
+      loadMoviesFromApi();
+    }
+  }, [user?.role]);
+  return <AppRoutes />;
+};
 
 export default App;

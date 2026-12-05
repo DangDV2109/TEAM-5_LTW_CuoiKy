@@ -47,7 +47,15 @@
 
 ### 4. Thanh toán QR & Vé Điện Tử
 - `GET /api/showtimes/:id/seats`: Sơ đồ ghế tự động đánh dấu ghế đã bán (`sold`), ghế đang giữ (`holding`), ghế trống (`available`).
-- `POST /api/bookings/hold`: Body `{ showtimeId, seats: ["A1","A2"] }`. Giữ ghế trong 5 phút (tối đa 8 ghế/đơn). Nếu có người khác vừa giữ ghế cùng lúc -> trả về mã lỗi 409 kèm `conflictSeats`. Chống tranh chấp bằng **unique index** `(showtimeId, seat)` ở collection `SeatLock`, nên an toàn ngay cả khi 2 request đến cùng lúc.
+- `POST /api/bookings/hold`: Body `{ showtimeId, seats: ["A1","A2"] }`. Giữ ghế trong 5 phút (tối đa 8 ghế/đơn). Nếu có người khác vừa giữ ghế cùng lúc -> trả về mã lỗi 409 kèm `conflictSeats`. Chống tranh chấp bằng **unique index** `(showtimeId, seat)` ở collection `SeatLock`, nên an toàn ngay cả khi 2 request đến cùng lúc. Ghế hết hạn giữ được MongoDB tự xóa bằng **TTL index** (`expiresAt`, `expireAfterSeconds: 0`); vì TTL chỉ quét mỗi ~60 giây nên code xóa khóa đã hết hạn của đúng các ghế đang chọn trước khi giữ lại, và `GET /api/showtimes/:id/seats` coi ghế hết hạn là trống. (Không dùng `findOneAndUpdate` cho ghế; `findOneAndUpdate` chỉ dùng cho đơn hàng, ví và đánh giá.)
+
+### Admin: Rạp, Phòng chiếu, Suất chiếu (cần token ADMIN)
+- `GET /api/cinemas`, `GET /api/cinemas/:cinemaId`: công khai, đọc từ collection `Cinema` (rạp + phòng nhúng). Lần chạy server đầu tiên tự nạp rạp mặc định từ `cinemasData.js`.
+- `POST /api/admin/cinemas` · `PUT|PATCH|DELETE /api/admin/cinemas/:cinemaId`: thêm/sửa/xóa rạp (không xóa được rạp còn suất chiếu).
+- `POST /api/admin/cinemas/:cinemaId/rooms` · `PUT|PATCH|DELETE .../rooms/:roomId`: thêm/sửa/xóa phòng (đổi tên phòng sẽ cập nhật theo các suất chiếu; không xóa được phòng còn suất chiếu). Giới hạn: 3–14 hàng, 4–16 ghế/hàng.
+- `GET /api/admin/showtimes?movieId&cinemaId&room&date&from&to&page&limit`: liệt kê suất chiếu kèm số ghế đã bán/đang giữ.
+- `POST /api/movies/:id/showtimes`: thêm suất. `PUT|PATCH|DELETE /api/admin/showtimes/:id`: sửa/xóa suất. Kiểm tra: rạp & phòng phải tồn tại, giá nguyên 1.000–1.000.000đ, hàng/ghế không vượt kích thước phòng, không chồng giờ cùng phòng/ngày. Suất đã có ghế giữ/bán thì không đổi được rạp/phòng/ngày/giờ/sơ đồ và không xóa được.
+- `POST /api/showtimes/resolve` (cần đăng nhập): Frontend gửi `{movieId, cinemaId, roomName|roomId, date, time, format}` để lấy/tạo `showtimeId` thật. Rạp và phòng phải có trong DB, sơ đồ ghế lấy theo phòng trong DB, không cho chồng giờ cùng phòng, chỉ mở đặt trước tối đa 30 ngày.
 - `POST /api/bookings/:id/release`: Nhả ghế khi khách hủy hoặc hết giờ.
 - `POST /api/bookings/:id/checkout`: Body `{ combos: [{comboId, quantity}], paymentMethod: "PAYOS"|"VIETQR", customer: {name, email, phone} }`. Giá luôn lấy từ DB (không tin giá client). Sau khi checkout, thời gian giữ ghế được gia hạn thành 10 phút để khách quét QR. Tích hợp cổng QR:
   - **Cổng PayOS**: Tự động tạo link thanh toán và mã QR PayOS qua API chính thức.

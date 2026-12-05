@@ -1,0 +1,8 @@
+[
+  { "name": "Combo Solo", "price": 69000, "description": "1 bắp ngọt (M) + 1 nước ngọt (L)", "image": "https://placehold.co/300x300?text=Solo", "active": true },
+  { "name": "Combo Couple", "price": 109000, "description": "1 bắp ngọt (L) + 2 nước ngọt (L)", "image": "https://placehold.co/300x300?text=Couple", "active": true },
+  { "name": "Combo Family", "price": 169000, "description": "2 bắp (L) + 4 nước ngọt (L)", "image": "https://placehold.co/300x300?text=Family", "active": true },
+  { "name": "Bắp phô mai", "price": 59000, "description": "1 bắp phô mai (L)", "image": "https://placehold.co/300x300?text=Cheese", "active": true },
+  { "name": "Nước ngọt (L)", "price": 35000, "description": "1 ly nước ngọt cỡ lớn", "image": "https://placehold.co/300x300?text=Drink", "active": true },
+  { "name": "Hotdog + Nước", "price": 55000, "description": "1 hotdog + 1 nước ngọt (M)", "image": "https://placehold.co/300x300?text=Hotdog", "active": true }
+]

@@ -18,6 +18,9 @@ const movieSchema = new mongoose.Schema(
     title: { type: String, required: [true, "Vui lòng nhập tên phim"], trim: true, index: true },
     originalTitle: String,
     slug: { type: String, index: true },
+    legacyId: { type: Number, unique: true, sparse: true }, // id số dùng ở URL /phim/:id, Cộng đồng, Yêu thích
+    screenings: { type: [String], default: [] }, // khung giờ chiếu mặc định
+    cinemaScreenings: { type: mongoose.Schema.Types.Mixed, default: {} }, // khung giờ riêng theo từng rạp { cinemaId: ["09:00", ...] }
     poster: String,
     backdrop: String,
     trailer: String,

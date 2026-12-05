@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import Movie from "../models/Movie.js";
 import SeatLock from "../models/SeatLock.js";
-import { CINEMAS } from "../config/cinemas.js";
+import Cinema from "../models/Cinema.js";
 import { ApiError } from "./helpers.js";
 
 export async function findShowtime(showtimeId) {
@@ -12,7 +12,12 @@ export async function findShowtime(showtimeId) {
   return { movie, showtime: movie.showtimes[0] };
 }
 
-export const cinemaName = (id) => CINEMAS.find((c) => c.id === id)?.name || id;
+export const cinemaName = async (id) => (await Cinema.findOne({ id }).select("name").lean())?.name || id;
+// Ưu tiên tên rạp hiện tại trong DB (admin có thể đã đổi tên), fallback sang tên đã lưu trên suất chiếu
+export const showtimeCinemaName = async (st) => {
+  const c = await Cinema.findOne({ id: st?.cinemaId }).select("name").lean();
+  return c?.name || st?.cinemaName || st?.cinemaId;
+};
 
 export function seatPrice(showtime, row) {
   const isVip = (showtime.vipRows || []).includes(row);
@@ -23,11 +28,19 @@ export function seatPrice(showtime, row) {
 
 export function buildSeatMap(showtime) {
   const seats = [];
-  for (const row of showtime.rows) {
+  const rows = showtime.rows || [];
+  rows.forEach((row, idx) => {
+    const isCoupleRow = Boolean(showtime.hasCoupleRow) && idx === rows.length - 1;
+    if (isCoupleRow) {
+      const count = Math.max(1, Math.floor(showtime.seatsPerRow / 2));
+      const price = showtime.couplePrice ?? Math.round((showtime.price * 2.25) / 1000) * 1000;
+      for (let n = 1; n <= count; n++) seats.push({ seat: `${row}${n}`, row, number: n, type: "couple", price });
+      return;
+    }
     for (let n = 1; n <= showtime.seatsPerRow; n++) {
       seats.push({ seat: `${row}${n}`, row, number: n, ...seatPrice(showtime, row) });
     }
-  }
+  });
   return seats;
 }
 

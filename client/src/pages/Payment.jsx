@@ -48,21 +48,34 @@ export default function Payment() {
   }, []);
 
 
-useEffect(() => {
-  if (!payment || !booking.bookingId) return;
+  // 2) Cứ 3 giây hỏi BE đã thanh toán chưa -> khi PAID thì chuyển sang trang vé
+  useEffect(() => {
+    if (!payment || !booking.bookingId) return;
+    const timer = setInterval(async () => {
+      try {
+        const { data } = await axiosClient.get(`/bookings/${booking.bookingId}`);
+        if (data.status === "PAID") {
+          clearInterval(timer);
+          navigate(`/ticket/${booking.bookingId}`);
+        }
+      } catch {}
+    }, 3000);
+    return () => clearInterval(timer);
+  }, [payment, booking.bookingId, navigate]);
 
-  const timer = setTimeout(async () => {
-    try {
-      await axiosClient.post(
-        `/payments/simulate-success/${booking.bookingId}`
-      );
-    } catch (err) {
-      setError(apiError(err, "Không thể giả lập thanh toán"));
-    }
-  }, 5000);
-
-  return () => clearTimeout(timer);
-}, [payment, booking.bookingId]);
+  // 3) Demo: sau 5 giây tự giả lập thanh toán thành công (cần ALLOW_SIMULATE=true ở server)
+  useEffect(() => {
+    if (!payment || !booking.bookingId) return;
+    const timer = setTimeout(async () => {
+      try {
+        await axiosClient.post(`/payments/simulate-success/${booking.bookingId}`);
+        navigate(`/ticket/${booking.bookingId}`);
+      } catch (err) {
+        setError(apiError(err, "Không thể giả lập thanh toán"));
+      }
+    }, 5000);
+    return () => clearTimeout(timer);
+  }, [payment, booking.bookingId, navigate]);
 
   const handleApplyCoupon = async (codeOverride) => {
     const code = String(codeOverride ?? couponInput).trim().toUpperCase();

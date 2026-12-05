@@ -1,9 +1,12 @@
 import User from "../models/User.js";
+import Movie from "../models/Movie.js";
+import { canonicalizeFavorites, migrateLegacyFavorites, isObjectIdString } from "../utils/favorites.js";
 import Review from "../models/Review.js";
 import Order from "../models/Order.js";
 import Transaction from "../models/Transaction.js";
 import SupportTicket from "../models/SupportTicket.js";
 import { verifyResetCodeHash } from "./authController.js";
+import { getActiveReviewFilter } from "./reviewController.js";
 import { ApiError, asyncHandler, escapeRegex, ok } from "../utils/helpers.js";
 
 const MAX_RESET_ATTEMPTS = 5;
@@ -57,26 +60,38 @@ export const myTransactions = asyncHandler(async (req, res) => {
 
 // Lịch sử đánh giá của tôi
 export const myReviews = asyncHandler(async (req, res) => {
-  const data = await Review.find({ user: req.user._id }).sort({ updatedAt: -1 }).populate("movie", "title poster").lean();
+  const data = await Review.find(getActiveReviewFilter({ user: req.user._id })).sort({ updatedAt: -1 }).populate("movie", "title poster").lean();
   ok(res, data.map((r) => ({ ...r, id: String(r._id), movieTitle: r.movie?.title || "(phim đã bị xoá)", poster: r.movie?.poster, movieId: r.movie?._id })));
 });
 
 export const myFavorites = asyncHandler(async (req, res) => {
-  const [user, counts] = await Promise.all([
-    User.findById(req.user._id).lean(),
+  const user = await User.findById(req.user._id);
+  if (await canonicalizeFavorites(user)) await user.save();
+
+  const ids = user.favorites.map((f) => f.movieId).filter(isObjectIdString);
+  const [movies, counts] = await Promise.all([
+    Movie.find({ _id: { $in: ids } }).select("title poster legacyId").lean(),
     User.aggregate([
       { $unwind: "$favorites" },
       { $group: { _id: "$favorites.movieId", count: { $sum: 1 } } },
     ]),
   ]);
+  const movieMap = new Map(movies.map((m) => [String(m._id), m]));
   const countMap = new Map(counts.map((c) => [String(c._id), c.count]));
   ok(
     res,
-    (user.favorites || []).map((f) => ({
-      ...f,
-      id: f.movieId,
-      likesCount: countMap.get(String(f.movieId)) || 1,
-    }))
+    user.favorites.map((f) => {
+      const m = movieMap.get(f.movieId); // tên / poster luôn lấy bản mới nhất từ phim
+      return {
+        movieId: f.movieId,
+        id: f.movieId,
+        movieLegacyId: m?.legacyId,
+        title: m?.title || f.title,
+        poster: m?.poster || f.poster,
+        addedAt: f.addedAt,
+        likesCount: countMap.get(String(f.movieId)) || 1,
+      };
+    })
   );
 });
 
@@ -166,18 +181,30 @@ export const createSupportTicket = asyncHandler(async (req, res) => {
   ok(res, { ...doc.toObject(), id: String(doc._id) }, {}, 201);
 });
 
+// :movieId nhận ObjectId của phim (chuẩn) hoặc id số cũ; luôn lưu ObjectId, tên và poster lấy từ DB
 export const toggleFavorite = asyncHandler(async (req, res) => {
-  const movieId = String(req.params.movieId || "").trim().slice(0, 64);
-  if (!movieId) throw new ApiError(400, "Thiếu mã phim");
-  const title = typeof req.body.title === "string" ? req.body.title.trim().slice(0, 200) : "";
-  const poster = isSafeUrl(req.body.poster) ? req.body.poster.trim().slice(0, 500) : "";
+  const param = String(req.params.movieId || "").trim().slice(0, 64);
+  if (!param) throw new ApiError(400, "Thiếu mã phim");
   const user = await User.findById(req.user._id);
+  await canonicalizeFavorites(user);
+
+  let movieId;
+  let movie = null;
+  if (user.favorites.some((f) => f.movieId === param)) {
+    movieId = param; // đang yêu thích đúng mã này: cho bỏ thích, kể cả khi phim đã bị xoá khỏi DB
+  } else {
+    if (isObjectIdString(param)) movie = await Movie.findById(param).select("title poster");
+    else if (/^\d+$/.test(param)) movie = await Movie.findOne({ legacyId: Number(param) }).select("title poster");
+    if (!movie) throw new ApiError(404, "Không tìm thấy phim");
+    movieId = String(movie._id);
+  }
+
   const has = user.favorites.some((f) => f.movieId === movieId);
   user.favorites = has
     ? user.favorites.filter((f) => f.movieId !== movieId)
-    : [...user.favorites, { movieId, title, poster }];
+    : [...user.favorites, { movieId, title: movie.title, poster: movie.poster }];
   await user.save();
-  ok(res, { favorite: !has, total: user.favorites.length });
+  ok(res, { favorite: !has, total: user.favorites.length, movieId });
 });
 
 /* ===================== ADMIN ===================== */
@@ -265,13 +292,21 @@ export const adminReviews = asyncHandler(async (req, res) => {
 
 // Danh sách yêu thích: phim nào được yêu thích nhiều nhất & ai yêu thích
 export const adminFavorites = asyncHandler(async (_req, res) => {
+  await migrateLegacyFavorites();
   const data = await User.aggregate([
     { $unwind: "$favorites" },
     { $group: { _id: "$favorites.movieId", title: { $first: "$favorites.title" }, poster: { $first: "$favorites.poster" }, count: { $sum: 1 }, users: { $push: "$name" } } },
     { $sort: { count: -1 } },
     { $project: { _id: 0, movieId: "$_id", title: 1, poster: 1, count: 1, users: { $slice: ["$users", 10] } } },
   ]);
-  ok(res, data);
+  const movies = await Movie.find({ _id: { $in: data.map((d) => d.movieId).filter(isObjectIdString) } })
+    .select("title poster")
+    .lean();
+  const movieMap = new Map(movies.map((m) => [String(m._id), m]));
+  ok(res, data.map((d) => {
+    const m = movieMap.get(String(d.movieId));
+    return m ? { ...d, title: m.title, poster: m.poster } : d;
+  }));
 });
 
 export const adminUserHistory = asyncHandler(async (req, res) => {

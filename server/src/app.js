@@ -42,11 +42,13 @@ app.use("/api/reviews", reviewRouter);
 app.use("/api/combos", comboRouter);
 app.use("/api/admin/combos", comboRouter);
 app.use("/api/showtimes", showtimeRouter);
+app.use("/api/admin/showtimes", showtimeRouter);
 app.use("/api/bookings", bookingRouter);
 app.use("/api/payments", paymentRouter);
 app.use("/api/admin/stats", statsRouter);
 app.use("/api/stats", statsRouter);
 app.use("/api/cinemas", cinemaRouter);
+app.use("/api/admin/cinemas", cinemaRouter);
 app.use("/api/support", supportRouter);
 
 app.use(notFound);
